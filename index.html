@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kattapa Store</title>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <style>
+        body { background: #0f0f0f; color: white; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: #1a1a1a; padding: 40px; border-radius: 20px; border: 2px solid #ffaa00; text-align: center; width: 300px; box-shadow: 0 0 20px rgba(255, 170, 0, 0.2); }
+        h1 { color: #ffaa00; margin-bottom: 5px; }
+        p { color: #aaa; margin-bottom: 25px; }
+        input { width: 90%; padding: 12px; margin-bottom: 20px; border-radius: 8px; border: 1px solid #333; background: #222; color: white; outline: none; }
+        .price-tag { font-size: 24px; font-weight: bold; margin-bottom: 20px; display: block; }
+        button { background: #ffaa00; color: black; border: none; padding: 15px 30px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 16px; width: 100%; transition: 0.3s; }
+        button:hover { background: #ffcc00; transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>KATTAPA KEY</h1>
+        <p>Exclusive Server Key</p>
+        <span class="price-tag">₹1.00</span>
+        
+        <input type="text" id="playerName" placeholder="Enter Minecraft Name" required>
+        <button onclick="startPayment()">BUY NOW</button>
+    </div>
+
+    <script>
+        const BACKEND_URL = "https://tumhara-backend.up.railway.app"; // Railway URL yahan dalo
+        const RZP_KEY = "rzp_test_xxxxxxx"; // Razorpay Test Key yahan dalo
+
+        async function startPayment() {
+            const name = document.getElementById('playerName').value;
+            if(!name) return alert("Pehle Minecraft username dalo!");
+
+            // 1. Backend se order mangwao
+            const res = await fetch(`${BACKEND_URL}/create-order`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ productName: "KATTAPA_KEY" })
+            });
+            const order = await res.json();
+
+            // 2. Razorpay Popup
+            const options = {
+                "key": RZP_KEY,
+                "amount": order.amount,
+                "currency": "INR",
+                "name": "Kattapa Store",
+                "order_id": order.id,
+                "handler": async function (response) {
+                    alert("Payment Success! Item bhej rahe hain...");
+                    
+                    const verify = await fetch(`${BACKEND_URL}/verify-payment`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            playerName: name,
+                            productName: "KATTAPA_KEY",
+                            razorpay_payment_id: response.razorpay_payment_id
+                        })
+                    });
+                    const finalData = await verify.json();
+                    alert(finalData.message);
+                }
+            };
+            const rzp = new Razorpay(options);
+            rzp.open();
+        }
+    </script>
+</body>
+</html>
